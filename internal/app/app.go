@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"sync/atomic"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -117,6 +118,8 @@ type app struct {
 	searchBox   ui.Handle
 	drawerOpen  bool
 	mobileNpTab int // 0=cover, 1=lyrics/show, 2=queue, 3=comments
+	sleepUntil  time.Time
+	sleepTimer  *time.Timer
 
 	settingsPage      string // the settings' page that shows
 	settingsQuery     string // what's searched for in the settings

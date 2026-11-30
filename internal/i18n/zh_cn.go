@@ -400,4 +400,10 @@ var zhCN = map[string]string{
 	"Liked":                                                         "喜欢",
 	"Library":                                                       "音乐库",
 	"Show":                                                          "节目",
+	"Sleep Timer":                                                   "定时停止",
+	"Turn Off Timer":                                                "关闭定时停止",
+	"Stop in %d minutes":                                            "%d 分钟后停止",
+	"Playback will stop in %d minutes":                              "将在 %d 分钟后停止播放",
+	"Sleep timer turned off":                                        "已关闭定时停止",
+	"Sleep timer stopped playback":                                  "定时停止已暂停播放",
 }

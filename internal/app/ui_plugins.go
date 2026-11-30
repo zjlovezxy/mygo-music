@@ -122,7 +122,7 @@ func (a *app) pluginsPage(c *ui.Context) {
 	ui.Scroll(c.Key("plugins")).TrackScroll(&a.pageScroll).Grow(1).Padding(top+pageGap, pagePad, bottom+48, pagePad).ScrollbarInsets(top, 0, bottom, 0).Children(func() {
 		a.startMark(c)
 		defer a.endMark(c)
-		ui.Row(c).AlignItems(ui.Center).Gap(12).Margin(0, 0, 18, 0).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Wrap().Gap(12).Margin(0, 0, 18, 0).Children(func() {
 			ui.Text(c, T("Plugins")).FontSize(30).FontWeight(700).LetterSpacing(-0.6).Grow(1).Shrink(1).MinWidth(0).SingleLine()
 			tab := 0
 			if a.route.id == communityTab {

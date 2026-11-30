@@ -275,39 +275,55 @@ func (a *app) playlistPage(c *ui.Context) {
 
 func (a *app) playlistHeader(c *ui.Context, pl *music.Playlist) {
 	p := a.pal
-	ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 26, 0).Children(func() {
-		ui.Box(c).Size(212, 212).Radius(14).Shadow(0, 18, 40, -10, p.cardShade).Children(func() {
+	mobile := a.isMobile(c)
+	cover := func(size float32) {
+		ui.Box(c).Size(size, size).Radius(14).Shadow(0, 18, 40, -10, p.cardShade).Children(func() {
 			a.coverFill(c, pl.ImageURL, 600, 14)
 		})
-		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(func() {
-			ui.Text(c, T("Playlist")).FontSize(12).FontWeight(600).TextColor(p.accent)
-			ui.Text(c, pl.Name).FontSize(30).FontWeight(800).LetterSpacing(-0.6).MaxLines(2).LineHeight(1.2)
-			var meta []string
-			if pl.Owner != "" {
-				meta = append(meta, pl.Owner)
-			}
-			meta = append(meta, i18n.Songs(len(pl.Tracks)))
-			ui.Text(c, strings.Join(meta, " · ")).FontSize(13).TextColor(p.muted)
-			if d := strings.TrimSpace(pl.Description); d != "" {
-				ui.Text(c, strings.ReplaceAll(d, "\n", " ")).FontSize(12.5).TextColor(p.muted).MaxLines(2).LineHeight(1.45).Margin(2, 0, 0, 0)
-			}
-			ui.Row(c).Gap(10).Margin(10, 0, 0, 0).Children(func() {
-				a.playButtons(c, pl.Tracks)
-				if a.savable(pl) {
-					icon, label := iconPlus, TC("Save", "library")
-					if a.isSaved(pl) {
-						icon, label = iconCheck, T("Saved")
-					}
-					if pillButton(c.Key("save"), icon, label, p.hover.Over(p.bg), p.text).Clicked() {
-						a.toggleSaved(*pl)
-					}
+	}
+	info := func() {
+		ui.Text(c, T("Playlist")).FontSize(12).FontWeight(600).TextColor(p.accent)
+		titleSize := float32(30)
+		if mobile {
+			titleSize = 22
+		}
+		ui.Text(c, pl.Name).FontSize(titleSize).FontWeight(800).LetterSpacing(-0.6).MaxLines(2).LineHeight(1.2)
+		var meta []string
+		if pl.Owner != "" {
+			meta = append(meta, pl.Owner)
+		}
+		meta = append(meta, i18n.Songs(len(pl.Tracks)))
+		ui.Text(c, strings.Join(meta, " · ")).FontSize(13).TextColor(p.muted)
+		if d := strings.TrimSpace(pl.Description); d != "" {
+			ui.Text(c, strings.ReplaceAll(d, "\n", " ")).FontSize(12.5).TextColor(p.muted).MaxLines(2).LineHeight(1.45).Margin(2, 0, 0, 0)
+		}
+		ui.Row(c).Gap(10).Wrap().Margin(10, 0, 0, 0).Children(func() {
+			a.playButtons(c, pl.Tracks)
+			if a.savable(pl) {
+				icon, label := iconPlus, TC("Save", "library")
+				if a.isSaved(pl) {
+					icon, label = iconCheck, T("Saved")
 				}
-				if mine := a.editable(pl.ID); mine != nil && (a.can("renamePlaylist") || a.can("deletePlaylist")) {
-					more := iconButton(c.Key("more"), iconMore, 18, p.muted, T("More"))
-					more.Menu(func(m *ui.Menu) { a.playlistMenu(m, mine) })
+				if pillButton(c.Key("save"), icon, label, p.hover.Over(p.bg), p.text).Clicked() {
+					a.toggleSaved(*pl)
 				}
-			})
+			}
+			if mine := a.editable(pl.ID); mine != nil && (a.can("renamePlaylist") || a.can("deletePlaylist")) {
+				more := iconButton(c.Key("more"), iconMore, 18, p.muted, T("More"))
+				more.Menu(func(m *ui.Menu) { a.playlistMenu(m, mine) })
+			}
 		})
+	}
+	if mobile {
+		ui.Column(c).Gap(14).Padding(0, 0, 20, 0).AlignItems(ui.Center).Children(func() {
+			cover(160)
+			ui.Column(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(info)
+		})
+		return
+	}
+	ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 26, 0).Children(func() {
+		cover(212)
+		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(info)
 	})
 }
 
@@ -331,20 +347,37 @@ func (a *app) likedPage(c *ui.Context) {
 	lib := a.library
 	header := func(c *ui.Context) {
 		p := a.pal
-		ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 26, 0).Children(func() {
-			ui.Box(c).Size(212, 212).Radius(14).Center().Shadow(0, 18, 40, -10, p.cardShade).TextColor(white).
+		mobile := a.isMobile(c)
+		cover := func(size float32) {
+			iconSz := size * 0.4
+			ui.Box(c).Size(size, size).Radius(14).Center().Shadow(0, 18, 40, -10, p.cardShade).TextColor(white).
 				LinearGradient(ui.LinearGradient{Angle: 135, Oklab: true, From: ui.Oklch(0.72, 0.17, 10), To: ui.Oklch(0.58, 0.22, 350)}).
-				Children(func() { ui.Icon(c, iconHeartFill).Size(84, 84) })
-			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(func() {
-				ui.Text(c, T("Playlist")).FontSize(12).FontWeight(600).TextColor(p.accent)
-				ui.Text(c, a.builtinTitle("liked")).FontSize(30).FontWeight(800).LetterSpacing(-0.6)
-				if lib.likedPaged.loaded {
-					ui.Text(c, i18n.Songs(len(lib.likedList))).FontSize(13).TextColor(p.muted)
-				}
-				if len(lib.likedList) > 0 {
-					ui.Row(c).Gap(10).Margin(10, 0, 0, 0).Children(func() { a.playButtons(c, lib.likedList) })
-				}
+				Children(func() { ui.Icon(c, iconHeartFill).Size(iconSz, iconSz) })
+		}
+		info := func() {
+			ui.Text(c, T("Playlist")).FontSize(12).FontWeight(600).TextColor(p.accent)
+			titleSize := float32(30)
+			if mobile {
+				titleSize = 22
+			}
+			ui.Text(c, a.builtinTitle("liked")).FontSize(titleSize).FontWeight(800).LetterSpacing(-0.6)
+			if lib.likedPaged.loaded {
+				ui.Text(c, i18n.Songs(len(lib.likedList))).FontSize(13).TextColor(p.muted)
+			}
+			if len(lib.likedList) > 0 {
+				ui.Row(c).Gap(10).Wrap().Margin(10, 0, 0, 0).Children(func() { a.playButtons(c, lib.likedList) })
+			}
+		}
+		if mobile {
+			ui.Column(c).Gap(14).Padding(0, 0, 20, 0).AlignItems(ui.Center).Children(func() {
+				cover(160)
+				ui.Column(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(info)
 			})
+			return
+		}
+		ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 26, 0).Children(func() {
+			cover(212)
+			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(info)
 		})
 	}
 	if !lib.likedPaged.loaded {

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"fmt"
 	"runtime"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -287,7 +289,7 @@ func (a *app) mobileNowPlayingBody(c *ui.Context, tr *music.Track, art *artwork,
 					}
 				}
 			})
-			ui.Box(c).Width(28)
+			a.sleepTimerButton(c, accent)
 		})
 
 		// Main content area.
@@ -375,4 +377,77 @@ func (a *app) mobileNowPlayingBody(c *ui.Context, tr *music.Track, art *artwork,
 		})
 	})
 }
+
+// setSleepTimer schedules playback to pause after d, or cancels the timer when
+// d <= 0.
+func (a *app) setSleepTimer(d time.Duration) {
+	if a.sleepTimer != nil {
+		a.sleepTimer.Stop()
+		a.sleepTimer = nil
+	}
+	if d <= 0 {
+		a.sleepUntil = time.Time{}
+		return
+	}
+	until := time.Now().Add(d)
+	a.sleepUntil = until
+	a.sleepTimer = time.AfterFunc(d, func() {
+		a.post(func() {
+			if !a.sleepUntil.Equal(until) {
+				return
+			}
+			a.sleepUntil = time.Time{}
+			a.sleepTimer = nil
+			if a.pl.Playing() {
+				a.pl.TogglePlay()
+			}
+			a.toast = T("Sleep timer stopped playback")
+		})
+	})
+}
+
+// sleepRemaining returns the remaining duration of the active sleep timer, or
+// 0 when none is set.
+func (a *app) sleepRemaining() time.Duration {
+	if a.sleepUntil.IsZero() {
+		return 0
+	}
+	rem := time.Until(a.sleepUntil)
+	if rem < 0 {
+		return 0
+	}
+	return rem
+}
+
+func (a *app) sleepTimerButton(c *ui.Context, accent ui.Color) {
+	rem := a.sleepRemaining()
+	var btn ui.Element
+	if rem > 0 {
+		mins := max(1, int((rem+time.Minute-1)/time.Minute))
+		btn = ui.ButtonBase(c.Key("sleep-timer")).Height(28).PaddingX(8).Radius(14).
+			AlignItems(ui.Center).Background(accent.Alpha(0.28)).FocusRing(false).Label(T("Sleep Timer"))
+		btn.Children(func() {
+			ui.Text(c, fmt.Sprintf("%dm", mins)).FontSize(11.5).FontWeight(700).TextColor(white).SingleLine()
+		})
+	} else {
+		btn = iconButton(c.Key("sleep-timer"), iconMore, 20, white.Alpha(0.75), T("Sleep Timer"))
+	}
+	btn.Menu(func(m *ui.Menu) {
+		if rem > 0 {
+			if m.Item(T("Turn Off Timer")).Chosen() {
+				a.setSleepTimer(0)
+				a.toast = T("Sleep timer turned off")
+			}
+			m.Separator()
+		}
+		for _, mins := range []int{15, 30, 45, 60} {
+			d := time.Duration(mins) * time.Minute
+			if m.Item(Tf("Stop in %d minutes", mins)).Chosen() {
+				a.setSleepTimer(d)
+				a.toast = Tf("Playback will stop in %d minutes", mins)
+			}
+		}
+	})
+}
+
 

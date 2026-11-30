@@ -133,3 +133,19 @@ func TestMobileSettingsSections(t *testing.T) {
 		t.Fatalf("settingsPage = %q, want playback", a.settingsPage)
 	}
 }
+
+// Setting and cancelling the sleep timer updates its remaining duration.
+func TestSleepTimer(t *testing.T) {
+	a := newTestApp()
+	if a.sleepRemaining() != 0 {
+		t.Fatal("expected no sleep timer initially")
+	}
+	a.setSleepTimer(15 * time.Minute)
+	if rem := a.sleepRemaining(); rem <= 14*time.Minute || rem > 15*time.Minute {
+		t.Fatalf("sleepRemaining = %v, want ~15m", rem)
+	}
+	a.setSleepTimer(0)
+	if a.sleepRemaining() != 0 {
+		t.Fatal("expected sleep timer to be cleared after cancelling")
+	}
+}
