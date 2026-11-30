@@ -334,6 +334,9 @@ func (v *vm) killPrograms() {
 // with the plugin, at the latest.
 func (p *Plugin) spawn(v *vm) native {
 	return func(_ *moejs.Realm, _ moejs.Value, args []moejs.Value) (moejs.Value, error) {
+		if runtime.GOOS == "android" || runtime.GOOS == "ios" {
+			return moejs.Undefined(), errors.New("starting external programs is not supported on mobile devices")
+		}
 		programs := p.manifest.Permissions.Process
 		if len(programs) == 0 {
 			return moejs.Undefined(), errors.New("spawn needs the process permission")

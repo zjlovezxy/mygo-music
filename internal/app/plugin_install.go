@@ -524,6 +524,13 @@ func (a *app) installMenu(c *ui.Context, p palette) {
 			a.installFromDisk(false)
 		}
 		m.Separator()
+		if m.Item(T("Export Plugin Data…")).Chosen() {
+			a.exportPluginsData()
+		}
+		if m.Item(T("Import Plugin Data…")).Chosen() {
+			a.importPluginsData()
+		}
+		m.Separator()
 		if m.Item(T("Show Plugins Folder")).Chosen() {
 			revealFolder(pluginsDir())
 		}

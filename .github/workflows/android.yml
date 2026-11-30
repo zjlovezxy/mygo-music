@@ -1,0 +1,66 @@
+# Builds the Android APK (and AAB) with `mygo build -platform android` and
+# uploads them as workflow artifacts so they can be downloaded and installed
+# directly on an Android phone.
+name: Android
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Find Go caches
+        id: go-env
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ steps.go-env.outputs.build }}
+            ${{ steps.go-env.outputs.mod }}
+          key: go-android-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-android-
+
+      - name: Check MyGo Android environment
+        run: go tool mygo doctor
+
+      - name: Build Android APK
+        run: go tool mygo build -platform android/arm64
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mygo-music-android-arm64
+          path: |
+            build/android/*.apk
+            build/android/*.aab
+          if-no-files-found: error

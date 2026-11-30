@@ -23,4 +23,12 @@ export default ({ command }: { command: string }) => ({
     categories: ["AudioVideo", "Audio", "Player"],
     webview: false,
   },
+  android: {
+    adaptiveIcon: {
+      foreground: "resources/icon.png",
+      background: "#121216",
+    },
+    splash: "#121216",
+    permissions: ["INTERNET", "ACCESS_NETWORK_STATE"],
+  },
 });

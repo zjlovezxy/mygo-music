@@ -55,19 +55,29 @@ func (a *app) view(c *ui.Context) {
 				// trackList), so it shows again as it was.
 				return
 			}
-			side := ui.Column(c).Width(sidebarWidth)
-			if !c.Vibrancy() {
-				side.Background(p.sidebar)
+			mobile := a.isMobile(c)
+			if !mobile {
+				side := ui.Column(c).Width(sidebarWidth)
+				if !c.Vibrancy() {
+					side.Background(p.sidebar)
+				}
+				side.Children(func() { a.sidebar(c) })
 			}
-			side.Children(func() { a.sidebar(c) })
 			// Keyed, so that a popover of the sidebar opening or closing
 			// keeps what the page and its bars hold, their edges' fades.
 			ui.Box(c.Key("main")).Grow(1).Background(p.bg).Children(func() {
 				a.content(c)
 				// The bars float over the page, which scrolls under them:
 				// positioned, they paint over it.
-				a.pageTop(c)
-				a.playerBar(c)
+				if mobile {
+					a.mobileTopBar(c)
+					a.mobileMiniPlayer(c)
+					a.mobileBottomBar(c)
+					a.mobileDrawer(c)
+				} else {
+					a.pageTop(c)
+					a.playerBar(c)
+				}
 			})
 		})
 		a.nowPlayingLayer(c, npOpen, npSettled)
@@ -111,6 +121,7 @@ func (a *app) shortcuts(c *ui.Context) {
 // source makes that source the active one.
 func (a *app) open(r route) {
 	a.nowPlaying = false
+	a.drawerOpen = false
 	if r.src == "" {
 		r.src = a.route.src
 	}
@@ -190,6 +201,10 @@ func (a *app) load(r route) {
 // back goes to the page before, as the back button of a mouse does, or
 // closes Now Playing, which covers the pages.
 func (a *app) back() {
+	if a.drawerOpen {
+		a.drawerOpen = false
+		return
+	}
 	if a.nowPlaying {
 		a.nowPlaying = false
 		return
@@ -295,6 +310,13 @@ const pageGap = 12
 // bottom: pages pad their content by it, and scroll under the bars.
 func (a *app) insets(c *ui.Context) (top, bottom float32) {
 	top = topBar(c)
+	if a.isMobile(c) {
+		bottom = mobileBottomBarHeight + 12
+		if a.pl.Current() != nil {
+			bottom += mobileMiniPlayerHeight + 8
+		}
+		return top, bottom
+	}
 	if runtime.GOOS == "darwin" {
 		// The edge reaches a little below the traffic lights' strip.
 		top += topEdgePad

@@ -112,8 +112,9 @@ type app struct {
 
 	mineCollapsed, savedCollapsed bool
 
-	query     string
-	searchBox ui.Handle
+	query      string
+	searchBox  ui.Handle
+	drawerOpen bool
 
 	settingsPage      string // the settings' page that shows
 	settingsQuery     string // what's searched for in the settings
