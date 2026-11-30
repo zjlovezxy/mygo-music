@@ -202,39 +202,55 @@ func (a *app) artistHeader(c *ui.Context, d *artistData) {
 	ar := &d.page.Artist
 	songs := d.page.Tracks
 	lib := a.library
-	ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 8, 0).Children(func() {
-		ui.Box(c).Size(artistPhotoSize, artistPhotoSize).Radius(artistPhotoSize/2).Shadow(0, 18, 40, -10, p.cardShade).Children(func() {
-			a.coverFill(c, ar.ImageURL, 600, artistPhotoSize/2)
+	mobile := a.isMobile(c)
+	photo := func(size float32) {
+		ui.Box(c).Size(size, size).Radius(size/2).Shadow(0, 18, 40, -10, p.cardShade).Children(func() {
+			a.coverFill(c, ar.ImageURL, 600, size/2)
 		})
-		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(func() {
-			ui.Text(c, T("Artist")).FontSize(12).FontWeight(600).TextColor(p.accent)
-			ui.Text(c, ar.Name).FontSize(30).FontWeight(800).LetterSpacing(-0.6).MaxLines(2).LineHeight(1.2)
-			var meta []string
+	}
+	info := func() {
+		ui.Text(c, T("Artist")).FontSize(12).FontWeight(600).TextColor(p.accent)
+		titleSize := float32(30)
+		if mobile {
+			titleSize = 22
+		}
+		ui.Text(c, ar.Name).FontSize(titleSize).FontWeight(800).LetterSpacing(-0.6).MaxLines(2).LineHeight(1.2)
+		var meta []string
+		if len(songs) > 0 {
+			meta = append(meta, i18n.Songs(len(songs)))
+		}
+		if n := len(d.page.Albums); n == 1 {
+			meta = append(meta, T("1 album"))
+		} else if n > 1 {
+			meta = append(meta, Tf("%d albums", n))
+		}
+		ui.Text(c, strings.Join(meta, " · ")).FontSize(13).TextColor(p.muted)
+		ui.Row(c).Gap(10).Wrap().Margin(10, 0, 0, 0).Children(func() {
 			if len(songs) > 0 {
-				meta = append(meta, i18n.Songs(len(songs)))
+				a.playButtons(c, songs)
 			}
-			if n := len(d.page.Albums); n == 1 {
-				meta = append(meta, T("1 album"))
-			} else if n > 1 {
-				meta = append(meta, Tf("%d albums", n))
+			if a.can("followArtist") {
+				icon, label := iconPlus, T("Follow")
+				if ar.Following {
+					icon, label = iconCheck, T("Following")
+				}
+				if pillButton(c.Key("follow"), icon, label, p.hover.Over(p.bg), p.text).Clicked() {
+					a.toggleFollow(lib, d)
+				}
 			}
-			ui.Text(c, strings.Join(meta, " · ")).FontSize(13).TextColor(p.muted)
-			ui.Row(c).Gap(10).Margin(10, 0, 0, 0).Children(func() {
-				if len(songs) > 0 {
-					a.playButtons(c, songs)
-				}
-				if a.can("followArtist") {
-					icon, label := iconPlus, T("Follow")
-					if ar.Following {
-						icon, label = iconCheck, T("Following")
-					}
-					if pillButton(c.Key("follow"), icon, label, p.hover.Over(p.bg), p.text).Clicked() {
-						a.toggleFollow(lib, d)
-					}
-				}
-			})
 		})
-	})
+	}
+	if mobile {
+		ui.Column(c).Gap(14).Padding(0, 0, 8, 0).AlignItems(ui.Center).Children(func() {
+			photo(152)
+			ui.Column(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(info)
+		})
+	} else {
+		ui.Row(c).Gap(28).AlignItems(ui.End).Padding(0, 0, 8, 0).Children(func() {
+			photo(artistPhotoSize)
+			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(info)
+		})
+	}
 	title := T("Songs")
 	if d.tab == artistAlbums || len(songs) == 0 {
 		title = T("Albums")
