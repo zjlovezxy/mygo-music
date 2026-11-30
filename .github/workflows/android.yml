@@ -1,12 +1,14 @@
-# Builds the Android APK (and AAB) with `mygo build -platform android` and
-# uploads them as workflow artifacts so they can be downloaded and installed
-# directly on an Android phone.
+# Builds the Android APK (and AAB) with `mygo build -platform android`, uploads
+# them as workflow artifacts, and publishes the APK to a GitHub Release.
 name: Android
 
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -22,7 +24,7 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -58,10 +60,25 @@ jobs:
         run: go tool mygo build -platform android/arm64
 
       - name: Upload Android APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: mygo-music-android-arm64
           path: |
             build/android/*.apk
             build/android/*.aab
           if-no-files-found: error
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="$(bun -e 'console.log((await import("./mygo.config.ts")).default({ command: "build" }).version)')"
+          tag="v${ver}-android"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" build/android/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" build/android/*.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "MyGo Music v${ver} (Android)" \
+              --notes "Android (arm64) build of MyGo Music."
+          fi
