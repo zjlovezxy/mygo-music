@@ -359,15 +359,34 @@ func Run() error {
 		a.pl.Quality = func() string { return a.settings.Quality }
 		a.pl.Normalize = func() bool { return a.settings.Normalize }
 		a.pl.Cache = newSongCache(a.settings.CacheMB)
+		bgplay.SetHandler(func(action string) {
+			a.post(func() {
+				switch action {
+				case "play":
+					if !a.pl.Playing() {
+						a.pl.TogglePlay()
+					}
+				case "pause":
+					if a.pl.Playing() {
+						a.pl.TogglePlay()
+					}
+				case "next":
+					a.pl.Next()
+				case "prev":
+					a.pl.Prev()
+				}
+			})
+		})
 		a.pl.Changed = func() {
 			a.keepSession()
 			a.syncCaptions()
+			tr := a.pl.Current()
 			var title, artist string
-			if tr := a.pl.Current(); tr != nil {
+			if tr != nil {
 				title = tr.Name
 				artist = tr.ArtistNames()
 			}
-			bgplay.Update(a.pl.Playing(), title, artist)
+			bgplay.Update(tr != nil, a.pl.Playing(), title, artist, a.pl.Position(), a.pl.Duration())
 		}
 		a.volume = a.settings.Volume
 		a.pl.SetVolume(a.volume)
