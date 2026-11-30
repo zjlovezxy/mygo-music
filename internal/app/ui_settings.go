@@ -159,6 +159,11 @@ func (a *app) settingsView(c *ui.Context) {
 	}
 	query := strings.ToLower(strings.TrimSpace(a.settingsQuery))
 
+	if a.isMobile(c) {
+		a.mobileSettingsView(c, p, sections, current, query)
+		return
+	}
+
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
 		// Under the window buttons where they sit over the sidebar. Where nothing
 		// takes the press, it moves the window, as the title bar it reaches into would.

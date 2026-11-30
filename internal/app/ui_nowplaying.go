@@ -310,6 +310,10 @@ func (a *app) nowPlayingBody(c *ui.Context, tr *music.Track, art *artwork, accen
 	if a.npPane != paneWall {
 		a.wallState.track = ""
 	}
+	if a.isMobile(c) {
+		a.mobileNowPlayingBody(c, tr, art, accent, w, h)
+		return
+	}
 	{
 		// The top strip drags the window; the chevron closes the view,
 		// showing only while the pointer is in the window, as the pane tabs do.

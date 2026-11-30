@@ -4,6 +4,9 @@ import (
 	"runtime"
 
 	"github.com/egoist/mygo/ui"
+
+	"mygo-music/internal/music"
+	"mygo-music/internal/player"
 )
 
 const (
@@ -167,3 +170,209 @@ func (a *app) mobileDrawer(c *ui.Context) {
 		})
 	})
 }
+
+// mobileSettingsView renders Settings as a single-column phone screen with a
+// top bar, search box, horizontal section pills, and scrollable rows.
+func (a *app) mobileSettingsView(c *ui.Context, p palette, sections []settingsSection, current settingsSection, query string) {
+	ui.Column(c).Fill().Background(p.bg).Children(func() {
+		ui.Row(c.Key("mobile-settings-top")).Height(topBar(c)).PaddingX(12).Gap(8).
+			AlignItems(ui.Center).Background(p.sidebar).Children(func() {
+			if a.settingsWin != nil {
+				if iconButton(c.Key("mobile-settings-close"), iconBack, 18, p.text, T("Back")).Clicked() {
+					a.settingsWin.Close()
+				}
+			}
+			ui.Text(c, T("Settings")).FontSize(17).FontWeight(700).TextColor(p.text).SingleLine().Grow(1)
+		})
+
+		ui.Box(c).Padding(10, 16, 4, 16).Children(func() {
+			a.settingsSearch(c, p)
+		})
+
+		if query == "" {
+			ui.ScrollHorizontal(c.Key("mobile-settings-tabs")).Height(42).Padding(0, 16, 6, 16).Children(func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					for _, sec := range sections {
+						selected := sec.id == current.id
+						bg := p.hover
+						fg := p.muted
+						if selected {
+							bg = p.accent
+							fg = white
+						}
+						b := ui.ButtonBase(c.Key("msec-"+sec.id)).Height(32).PaddingX(12).Gap(6).Radius(16).
+							AlignItems(ui.Center).Background(bg).FocusRing(false).Label(sec.title)
+						b.Children(func() {
+							ui.Icon(c, sec.icon).Size(14, 14).TextColor(fg)
+							ui.Text(c, sec.title).FontSize(13).FontWeight(500).TextColor(fg).SingleLine()
+						})
+						if b.Clicked() {
+							a.settingsPage = sec.id
+							a.settingsQuery = ""
+						}
+					}
+				})
+			})
+		}
+
+		ui.Scroll(c.Key("mscroll-"+current.id+"\x00"+query)).Grow(1).Padding(8, 16, 32, 16).Gap(8).Children(func() {
+			if query == "" {
+				a.settingsGroup(c, p, current, "", "")
+				return
+			}
+			found := false
+			for _, sec := range sections {
+				if a.settingsFinds(sec, query) {
+					found = true
+					a.settingsGroup(c, p, sec, sec.title, query)
+				}
+			}
+			if !found {
+				ui.Text(c, T("No settings found")).FontSize(13.5).TextColor(p.muted).Margin(8, 4, 0, 4)
+			}
+		})
+	})
+}
+
+// mobileNowPlayingBody renders Now Playing as a vertical full-screen phone
+// player: top bar with mode switcher (Cover / Lyrics / Queue / Comments),
+// main content area, and large touch-friendly playback controls at the bottom.
+func (a *app) mobileNowPlayingBody(c *ui.Context, tr *music.Track, art *artwork, accent ui.Color, w, h float32) {
+	pl := a.pl
+	hasComments := a.trackLib(tr).can("comments")
+	if a.mobileNpTab == 3 && !hasComments {
+		a.mobileNpTab = 0
+	}
+
+	ui.Column(c).Fill().Padding(0, 20, 24, 20).Children(func() {
+		// Top bar: close chevron + mode pills.
+		ui.Row(c.Key("mobile-np-top")).Height(max(topBar(c), 48)).AlignItems(ui.Center).Gap(8).Children(func() {
+			if iconButton(c.Key("mobile-np-close"), iconDown, 22, white.Alpha(0.8), T("Close")).Clicked() {
+				a.nowPlaying = false
+			}
+			ui.Row(c).Grow(1).Justify(ui.Center).Gap(4).Children(func() {
+				secondLabel := T("Lyrics")
+				if tr.ShowID != "" {
+					secondLabel = T("Show")
+				}
+				tabs := []struct {
+					id    int
+					label string
+				}{
+					{0, T("Cover")},
+					{1, secondLabel},
+					{2, T("Queue")},
+				}
+				if hasComments {
+					tabs = append(tabs, struct {
+						id    int
+						label string
+					}{3, T("Comments")})
+				}
+				for _, tab := range tabs {
+					active := a.mobileNpTab == tab.id
+					bg := ui.Transparent
+					fg := white.Alpha(0.6)
+					if active {
+						bg = white.Alpha(0.16)
+						fg = white
+					}
+					b := ui.ButtonBase(c.Key("mnp-tab-"+tab.label)).Height(30).PaddingX(12).Radius(15).
+						AlignItems(ui.Center).Background(bg).FocusRing(false).Label(tab.label)
+					b.Children(func() {
+						ui.Text(c, tab.label).FontSize(12.5).FontWeight(600).TextColor(fg).SingleLine()
+					})
+					if b.Clicked() {
+						a.mobileNpTab = tab.id
+					}
+				}
+			})
+			ui.Box(c).Width(28)
+		})
+
+		// Main content area.
+		ui.Column(c.Key("mobile-np-content")).Grow(1).MinHeight(0).Children(func() {
+			switch a.mobileNpTab {
+			case 1:
+				if tr.ShowID != "" {
+					a.showPane(c, tr)
+				} else {
+					a.lyricsPane(c, tr, h*0.55)
+				}
+			case 2:
+				a.queuePane(c)
+			case 3:
+				a.commentsPane(c, tr)
+			default:
+				// Cover + track info.
+				coverSize := min(w-56, max(float32(180), h*0.36))
+				ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Gap(22).Children(func() {
+					coverBtn := ui.ButtonBase(c.Key("mobile-np-cover")).Size(coverSize, coverSize).FocusRing(false)
+					coverBtn.Children(func() {
+						a.npCover(c, tr, art, coverSize)
+					})
+					if coverBtn.Clicked() {
+						a.mobileNpTab = 1
+					}
+					ui.Row(c).Width(coverSize).AlignItems(ui.Center).Gap(10).Children(func() {
+						ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
+							ui.Text(c, tr.Name).FontSize(20).FontWeight(700).TextColor(white).SingleLine()
+							a.artistLinks(c, tr, white.Alpha(0.65), white, true).FontSize(14.5).SingleLine()
+						})
+						a.likeButton(c, tr, 22, white.Alpha(0.8))
+					})
+				})
+			}
+		})
+
+		// Bottom controls: scrubber + timestamps + transport buttons.
+		ui.Column(c.Key("mobile-np-controls")).Gap(6).Padding(8, 0, 0, 0).Children(func() {
+			a.scrubber(c, &a.npScrub, white.Alpha(0.22), white, 24, accent)
+			ui.Row(c).Justify(ui.SpaceBetween).Children(func() {
+				ui.Text(c, clock(pl.Position())).FontSize(11.5).FontFeatures("tnum").TextColor(white.Alpha(0.55))
+				ui.Text(c, clock(pl.Duration())).FontSize(11.5).FontFeatures("tnum").TextColor(white.Alpha(0.55))
+			})
+			ui.Row(c).Margin(8, 0, 0, 0).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
+				shufColor := white.Alpha(0.55)
+				if pl.Shuffle() {
+					shufColor = accent
+				}
+				if iconButton(c.Key("mobile-np-shuffle"), iconShuffle, 20, shufColor, T("Shuffle")).Clicked() {
+					pl.ToggleShuffle()
+				}
+				if iconButton(c.Key("mobile-np-prev"), iconPrev, 28, white, T("Previous")).Clicked() {
+					pl.Prev()
+				}
+				playIcon := iconPlay
+				playLabel := T("Play")
+				if pl.Playing() {
+					playIcon = iconPause
+					playLabel = T("Pause")
+				}
+				playBtn := ui.ButtonBase(c.Key("mobile-np-play")).Size(58, 58).Radius(29).
+					Center().Background(white).FocusRing(false).Label(playLabel)
+				playBtn.Children(func() {
+					ui.Icon(c, playIcon).Size(24, 24).TextColor(ui.RGB(18, 18, 22))
+				})
+				if playBtn.Clicked() {
+					pl.TogglePlay()
+				}
+				if iconButton(c.Key("mobile-np-next"), iconNext, 28, white, T("Next")).Clicked() {
+					pl.Next()
+				}
+				repIcon := iconRepeat
+				repColor := white.Alpha(0.55)
+				if pl.Repeat() == player.RepeatOne {
+					repIcon = iconRepeat1
+					repColor = accent
+				} else if pl.Repeat() == player.RepeatAll {
+					repColor = accent
+				}
+				if iconButton(c.Key("mobile-np-repeat"), repIcon, 20, repColor, T("Repeat")).Clicked() {
+					pl.CycleRepeat()
+				}
+			})
+		})
+	})
+}
+

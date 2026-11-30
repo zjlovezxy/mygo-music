@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"mygo-music/internal/bgplay"
 	"mygo-music/internal/i18n"
 	"mygo-music/internal/local"
 	"mygo-music/internal/music"
@@ -112,9 +113,10 @@ type app struct {
 
 	mineCollapsed, savedCollapsed bool
 
-	query      string
-	searchBox  ui.Handle
-	drawerOpen bool
+	query       string
+	searchBox   ui.Handle
+	drawerOpen  bool
+	mobileNpTab int // 0=cover, 1=lyrics/show, 2=queue, 3=comments
 
 	settingsPage      string // the settings' page that shows
 	settingsQuery     string // what's searched for in the settings
@@ -360,6 +362,12 @@ func Run() error {
 		a.pl.Changed = func() {
 			a.keepSession()
 			a.syncCaptions()
+			var title, artist string
+			if tr := a.pl.Current(); tr != nil {
+				title = tr.Name
+				artist = tr.ArtistNames()
+			}
+			bgplay.Update(a.pl.Playing(), title, artist)
 		}
 		a.volume = a.settings.Volume
 		a.pl.SetVolume(a.volume)

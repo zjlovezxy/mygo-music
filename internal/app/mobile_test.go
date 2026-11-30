@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -94,5 +95,41 @@ func TestMobileLayoutNavigation(t *testing.T) {
 	}
 	if !a.nowPlaying {
 		t.Fatal("expected tapping mini player to open Now Playing")
+	}
+	tr.Advance(time.Second)
+
+	// Switch between Lyrics and Queue in mobile Now Playing, then close it.
+	if err := tr.Click(T("Lyrics")); err != nil {
+		t.Fatalf("click Lyrics: %v", err)
+	}
+	if a.mobileNpTab != 1 {
+		t.Fatalf("mobileNpTab = %d, want 1", a.mobileNpTab)
+	}
+	if err := tr.Click(T("Queue")); err != nil {
+		t.Fatalf("click Queue: %v", err)
+	}
+	if a.mobileNpTab != 2 {
+		t.Fatalf("mobileNpTab = %d, want 2", a.mobileNpTab)
+	}
+	if err := tr.Click(T("Close")); err != nil {
+		t.Fatalf("click Close: %v", err)
+	}
+	if a.nowPlaying {
+		t.Fatal("expected Close to dismiss mobile Now Playing")
+	}
+}
+
+// On a phone-sized viewport, Settings switches sections via the horizontal
+// section pills.
+func TestMobileSettingsSections(t *testing.T) {
+	a := newTestApp()
+	tr := ui.NewTester(a.settingsView, 390, 844)
+	tr.Frame()
+
+	if err := tr.Click(T("Playback")); err != nil {
+		t.Fatalf("click Playback: %v", err)
+	}
+	if a.settingsPage != "playback" {
+		t.Fatalf("settingsPage = %q, want playback", a.settingsPage)
 	}
 }

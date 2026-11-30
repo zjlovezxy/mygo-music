@@ -1,0 +1,18 @@
+{
+  "mobile": {
+    "id": "bgplay",
+    "android": {
+      "sources": ["android/*.kt"],
+      "class": "BgPlayPlugin",
+      "permissions": [
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "POST_NOTIFICATIONS",
+        "WAKE_LOCK"
+      ],
+      "application": [
+        "<service android:name=\"dev.mygo.BgPlayService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
+      ]
+    }
+  }
+}

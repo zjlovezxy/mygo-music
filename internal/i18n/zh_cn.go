@@ -399,4 +399,5 @@ var zhCN = map[string]string{
 	"Close menu":                                                    "关闭菜单",
 	"Liked":                                                         "喜欢",
 	"Library":                                                       "音乐库",
+	"Show":                                                          "节目",
 }
