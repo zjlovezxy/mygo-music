@@ -260,6 +260,33 @@ class BgPlayPlugin : MyGoPlugin {
         BgPlayService.onCommand = { cmd ->
             PluginHost.emit("bgplay", "command", JSONObject().put("action", cmd))
         }
+        enableHighRefreshRate()
+    }
+
+    private fun enableHighRefreshRate() {
+        val activity = PluginHost.activity ?: return
+        activity.runOnUiThread {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        activity.display
+                    } else {
+                        @Suppress("DEPRECATION")
+                        activity.windowManager.defaultDisplay
+                    } ?: return@runOnUiThread
+                    val current = display.mode
+                    val best = display.supportedModes
+                        .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                        .maxByOrNull { it.refreshRate }
+                    if (best != null && best.modeId != current.modeId) {
+                        val lp = activity.window.attributes
+                        lp.preferredDisplayModeId = best.modeId
+                        activity.window.attributes = lp
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     override fun call(method: String, args: JSONObject, reply: PluginReply) {
@@ -269,6 +296,10 @@ class BgPlayPlugin : MyGoPlugin {
             return
         }
         when (method) {
+            "highRefresh" -> {
+                enableHighRefreshRate()
+                reply.success(null)
+            }
             "update" -> {
                 val hasTrack = args.optBoolean("hasTrack", false)
                 val playing = args.optBoolean("playing", false)

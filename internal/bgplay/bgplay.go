@@ -48,6 +48,19 @@ func SetHandler(fn func(action string)) {
 	})
 }
 
+// EnableHighRefreshRate asks the Android window to use the display's highest
+// supported refresh rate (90/120Hz) via preferredDisplayModeId.
+func EnableHighRefreshRate() {
+	if runtime.GOOS != "android" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = mygo.Native("bgplay").Call(ctx, "highRefresh", map[string]any{}, nil)
+	}()
+}
+
 // Update synchronizes the current track metadata and playback state with the
 // Android MediaSession and notification.
 func Update(hasTrack, playing bool, title, artist string, pos, dur time.Duration) {

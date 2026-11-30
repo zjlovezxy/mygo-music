@@ -362,6 +362,7 @@ func Run() error {
 		a.pl.Quality = func() string { return a.settings.Quality }
 		a.pl.Normalize = func() bool { return a.settings.Normalize }
 		a.pl.Cache = newSongCache(a.settings.CacheMB)
+		bgplay.EnableHighRefreshRate()
 		bgplay.SetHandler(func(action string) {
 			a.post(func() {
 				switch action {
