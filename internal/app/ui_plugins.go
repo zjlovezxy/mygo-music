@@ -158,12 +158,23 @@ func (a *app) choosePluginsTab(community bool) {
 // with a button to install each, more loading as the page nears its end.
 func (a *app) communityPlugins(c *ui.Context, p palette) {
 	d := &a.community
-	ui.Row(c).Gap(16).AlignItems(ui.Center).Margin(0, 0, 18, 0).Children(func() {
-		ui.Text(c, T("Plugins made by others bring music from more places. Install only those you trust.")).
-			FontSize(13).TextColor(p.muted).LineHeight(1.45).Grow(1).Shrink(1).MinWidth(0)
-		a.communitySearch(c, p)
-	})
+	if a.isMobile(c) {
+		ui.Column(c).Gap(10).Margin(0, 0, 16, 0).Children(func() {
+			ui.Text(c, T("Plugins made by others bring music from more places. Install only those you trust.")).
+				FontSize(13).TextColor(p.muted).LineHeight(1.45)
+			a.communitySearch(c, p)
+		})
+	} else {
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Margin(0, 0, 18, 0).Children(func() {
+			ui.Text(c, T("Plugins made by others bring music from more places. Install only those you trust.")).
+				FontSize(13).TextColor(p.muted).LineHeight(1.45).Grow(1).Shrink(1).MinWidth(0)
+			a.communitySearch(c, p)
+		})
+	}
 	cols := a.columns(c, 260)
+	if a.isMobile(c) {
+		cols = 1
+	}
 	switch {
 	case !d.paged.loaded && d.paged.loading:
 		s := a.pageShimmer(c)

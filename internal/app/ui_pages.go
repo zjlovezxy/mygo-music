@@ -18,6 +18,13 @@ const pagePad = 40
 // columns returns how many cards of at least min DIPs fit across the page.
 func (a *app) columns(c *ui.Context, min float32) int {
 	w, _ := c.Size()
+	if a.isMobile(c) {
+		inner := w - 2*pagePad
+		if min <= 200 {
+			return max(3, int((inner+12)/(105+12)))
+		}
+		return max(1, int((inner+12)/(min+12)))
+	}
 	inner := w - sidebarWidth - 2*pagePad
 	return max(2, int((inner+20)/(min+20)))
 }
